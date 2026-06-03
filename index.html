@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite Loop: TSP Puzzle</title>
+    <style>
+        :root {
+            --bg-color: #0c0c0e;
+            --grid-color: #16161a;
+            --grid-lines: #24242b;
+            --accent-color: #38bdf8; 
+            --accent-success: #4ade80; 
+            --text-color: #f3f4f6;
+            --point-color: #f43f5e; 
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header { text-align: center; margin-bottom: 20px; }
+        h1 { margin: 0 0 5px 0; color: var(--accent-color); font-size: 2.2rem; text-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+        p { margin: 0; color: #9ca3af; font-size: 0.95rem; }
+
+        .seed-badge {
+            display: inline-block;
+            margin-top: 10px;
+            background: #27272a;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            color: #d4d4d8;
+            border: 1px solid #3f3f46;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .seed-badge:hover { background: #3f3f46; color: white; }
+
+        .game-container {
+            display: flex; gap: 25px; max-width: 950px; width: 100%; justify-content: center; flex-wrap: wrap;
+        }
+
+        canvas {
+            background-color: var(--grid-color); border: 2px solid #3f3f46; border-radius: 16px;
+            cursor: crosshair; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7); touch-action: none;
+        }
+
+        .sidebar {
+            width: 320px; background: #18181b; border: 1px solid #3f3f46; border-radius: 16px;
+            padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+
+        .stats-box h3 { margin-top: 0; border-bottom: 1px solid #3f3f46; padding-bottom: 8px; color: #e4e4e7; }
+        .stat-line { display: flex; justify-content: space-between; margin: 12px 0; font-size: 1.05rem;}
+        .highlight { font-weight: bold; color: var(--accent-color); }
+        .success { font-weight: bold; color: var(--accent-success); }
+        .danger { font-weight: bold; color: var(--point-color); }
+
+        .leaderboard { margin-top: 20px; background: rgba(0, 0, 0, 0.4); border: 1px solid #27272a; border-radius: 8px; padding: 12px; max-height: 280px; overflow-y: auto; }
+        .leaderboard h4 { margin: 0 0 10px 0; font-size: 0.85rem; text-transform: uppercase; color: #a1a1aa; }
+        .leaderboard-list { list-style: none; padding: 0; margin: 0; font-size: 0.9rem;}
+        
+        .leaderboard-item { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid #27272a; color: #d4d4d8;}
+        .leaderboard-item:last-child { border: none; }
+        .leaderboard-header { display: flex; justify-content: space-between; font-weight: bold; align-items: center; }
+        .leaderboard-path { font-size: 0.65rem; color: #71717a; margin-top: 4px; font-family: monospace; word-break: break-all; line-height: 1.4; }
+        
+        .current-player { color: #f59e0b; background: rgba(245, 158, 11, 0.1); padding: 6px; border-radius: 4px; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .current-player .leaderboard-path { color: #fcd34d; }
+        
+        .freq-badge { background: #3f3f46; color: #e4e4e7; font-size: 0.75rem; padding: 2px 6px; border-radius: 10px; margin-left: 6px; font-weight: normal; }
+        .current-player .freq-badge { background: #d97706; color: #fff; }
+
+        .empty-state { color: #71717a; font-size: 0.85rem; text-align: center; font-style: italic; margin-top: 10px; }
+
+        .btn-group { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .btn { background-color: #2563eb; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s; font-size: 1rem; }
+        .btn:hover { background-color: #1d4ed8; }
+        .btn:disabled { background-color: #3f3f46; color: #71717a; cursor: not-allowed; }
+        .btn-secondary { background-color: #4f46e5; }
+        .btn-secondary:hover { background-color: #4338ca; }
+        .btn-clear { background-color: #27272a; color: #e4e4e7; border: 1px solid #3f3f46; }
+        .btn-clear:hover { background-color: #3f3f46; }
+        
+        .leaderboard::-webkit-scrollbar { width: 6px; }
+        .leaderboard::-webkit-scrollbar-track { background: transparent; }
+        .leaderboard::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Infinite Loop ☍</h1>
+        <p>38 Numbered Points. Find the absolute shortest path sequence.</p>
+        <div class="seed-badge" id="seed-badge" title="Click to copy URL to share this exact puzzle">Seed: Loading...</div>
+    </header>
+
+    <div class="game-container">
+        <div>
+            <canvas id="gameCanvas" width="550" height="550"></canvas>
+        </div>
+
+        <div class="sidebar">
+            <div class="stats-box">
+                <h3>Dashboard</h3>
+                <div class="stat-line">Points Contacted: <span id="points-count" class="highlight">0 / 0</span></div>
+                <div class="stat-line">Your Distance: <span id="current-dist" class="highlight">0.0</span></div>
+                <div class="stat-line">Loop Status: <span id="loop-status" class="danger">Open</span></div>
+                
+                <div class="leaderboard">
+                    <h4>Local Leaderboard</h4>
+                    <ul class="leaderboard-list" id="leaderboard-ul"></ul>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn" id="submitBtn" disabled>Submit Score</button>
+                <button class="btn btn-clear" id="clearBtn">Clear Path</button>
+                <button class="btn btn-secondary" id="nextBtn">Next Puzzle ⭢</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let points = [];
+        let playerPath = [];
+        let isDrawing = false;
+        let lastVisitedPointIndex = null;
+        let totalDistance = 0;
+        let isLoopClosed = false;
+        let currentSeedString = "";
+        let numericSeed = 0;
+
+        const POINT_RADIUS = 10; 
+        const SNAP_RADIUS = 18; 
+
+        function generateRandomSeed() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        function hashString(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                let char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; 
+            }
+            return Math.abs(hash);
+        }
+
+        function updateURLWithSeed(seed) {
+            const url = new URL(window.location);
+            url.searchParams.set('seed', seed);
+            window.history.pushState({}, '', url);
+        }
+
+        function getSeedFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('seed');
+        }
+
+        function seededRandom(seedVal) {
+            let x = Math.sin(seedVal) * 10000;
+            return x - Math.floor(x);
+        }
+
+        function normalizePathSequence(pathArr) {
+            let core = [...pathArr];
+            if (core.length > 0 && core[0] === core[core.length - 1]) {
+                core.pop();
+            }
+
+            let zeroIndex = core.indexOf(0);
+            if (zeroIndex === -1) return pathArr.map(n => n + 1); 
+
+            let rotated = core.slice(zeroIndex).concat(core.slice(0, zeroIndex));
+
+            if (rotated.length > 2 && rotated[1] > rotated[rotated.length - 1]) {
+                let tail = rotated.slice(1).reverse();
+                rotated = [rotated[0]].concat(tail);
+            }
+
+            return rotated.map(n => n + 1);
+        }
+
+        function initPuzzle(forceNew = false) {
+            if (forceNew) {
+                currentSeedString = generateRandomSeed();
+                updateURLWithSeed(currentSeedString);
+            } else {
+                currentSeedString = getSeedFromURL();
+                if (!currentSeedString) {
+                    currentSeedString = generateRandomSeed();
+                    updateURLWithSeed(currentSeedString);
+                }
+            }
+
+            document.getElementById('seed-badge').innerText = `Shareable Seed: ${currentSeedString}`;
+            numericSeed = hashString(currentSeedString);
+
+            const numPoints = 38; 
+            points = [];
+            playerPath = [];
+            isLoopClosed = false;
+            document.getElementById('submitBtn').disabled = true;
+
+            let s = numericSeed;
+            for (let i = 0; i < numPoints; i++) {
+                let x, y, isValid;
+                let attempts = 0;
+                do {
+                    isValid = true;
+                    x = Math.floor(seededRandom(s++) * (canvas.width - 40)) + 20;
+                    y = Math.floor(seededRandom(s++) * (canvas.height - 40)) + 20;
+                    for (let pt of points) {
+                        if (Math.hypot(pt.x - x, pt.y - y) < 30) { 
+                            isValid = false;
+                            break;
+                        }
+                    }
+                    attempts++;
+                } while (!isValid && attempts < 350);
+                
+                points.push({ x, y, id: i });
+            }
+
+            updateStats();
+            clearLeaderboard();
+            draw();
+        }
+
+        function calculateTotalDistance() {
+            let dist = 0;
+            for (let i = 0; i < playerPath.length - 1; i++) {
+                dist += Math.hypot(points[playerPath[i+1]].x - points[playerPath[i]].x, points[playerPath[i+1]].y - points[playerPath[i]].y);
+            }
+            return dist;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#24242b'; ctx.lineWidth = 1; const gridSize = 50;
+            for(let x=0; x<canvas.width; x+=gridSize) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+            for(let y=0; y<canvas.height; y+=gridSize) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+            if (playerPath.length > 0) {
+                ctx.beginPath();
+                ctx.strokeStyle = isLoopClosed ? '#4ade80' : '#38bdf8';
+                ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                ctx.moveTo(points[playerPath[0]].x, points[playerPath[0]].y);
+                for (let i = 1; i < playerPath.length; i++) {
+                    ctx.lineTo(points[playerPath[i]].x, points[playerPath[i]].y);
+                }
+                ctx.stroke();
+            }
+
+            points.forEach((pt, index) => {
+                ctx.beginPath(); ctx.arc(pt.x, pt.y, POINT_RADIUS, 0, Math.PI * 2);
+                if (playerPath.includes(index)) {
+                    ctx.fillStyle = isLoopClosed ? '#4ade80' : '#38bdf8';
+                } else {
+                    ctx.fillStyle = '#f43f5e'; 
+                }
+                ctx.fill();
+
+                if (playerPath.length > 0 && index === playerPath[0]) {
+                    ctx.beginPath(); ctx.arc(pt.x, pt.y, POINT_RADIUS + 4, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+                }
+
+                ctx.fillStyle = '#ffffff'; 
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(index + 1, pt.x, pt.y);
+            });
+        }
+
+        function getCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function checkPointProximity(x, y) {
+            for (let i = 0; i < points.length; i++) {
+                if (Math.hypot(points[i].x - x, points[i].y - y) < SNAP_RADIUS) return i;
+            }
+            return null;
+        }
+
+        function startDrawing(e) {
+            if (isLoopClosed) return;
+            const coords = getCoordinates(e);
+            const ptIndex = checkPointProximity(coords.x, coords.y);
+
+            if (ptIndex !== null) {
+                isDrawing = true;
+                if (playerPath.length === 0) {
+                    playerPath.push(ptIndex);
+                    lastVisitedPointIndex = ptIndex;
+                    updateStats(); draw();
+                }
+            }
+        }
+
+        function handleMove(e) {
+            if (!isDrawing || isLoopClosed) return;
+            const coords = getCoordinates(e);
+            const ptIndex = checkPointProximity(coords.x, coords.y);
+
+            if (ptIndex !== null) {
+                if (playerPath.length === points.length && ptIndex === playerPath[0]) {
+                    playerPath.push(ptIndex);
+                    isLoopClosed = true; isDrawing = false; lastVisitedPointIndex = null;
+                    updateStats(); draw(); return;
+                }
+                if (!playerPath.includes(ptIndex)) {
+                    playerPath.push(ptIndex);
+                    lastVisitedPointIndex = ptIndex;
+                    updateStats(); draw();
+                } 
+                else if (playerPath.length > 1 && ptIndex === playerPath[playerPath.length - 2]) {
+                    playerPath.pop();
+                    lastVisitedPointIndex = playerPath[playerPath.length - 1];
+                    updateStats(); draw();
+                }
+            }
+
+            if (lastVisitedPointIndex !== null && isDrawing) {
+                draw();
+                ctx.beginPath(); ctx.moveTo(points[lastVisitedPointIndex].x, points[lastVisitedPointIndex].y);
+                ctx.lineTo(coords.x, coords.y);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+                ctx.lineWidth = 3; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); 
+            }
+        }
+
+        function stopDrawing() { isDrawing = false; draw(); }
+
+        function updateStats() {
+            const uniqueVisited = new Set(playerPath).size;
+            document.getElementById('points-count').innerText = `${uniqueVisited} / ${points.length}`;
+
+            totalDistance = calculateTotalDistance();
+            document.getElementById('current-dist').innerText = totalDistance.toFixed(1);
+
+            const statusEl = document.getElementById('loop-status');
+            const submitBtn = document.getElementById('submitBtn');
+
+            if (isLoopClosed) {
+                statusEl.innerText = "Closed Loop! 🎉";
+                statusEl.className = "success";
+                submitBtn.disabled = false;
+            } else {
+                statusEl.innerText = "Open";
+                statusEl.className = "danger";
+                submitBtn.disabled = true;
+            }
+        }
+
+        let mockLeaderboard = [];
+        function clearLeaderboard() {
+            mockLeaderboard = [];
+            renderList();
+        }
+
+        function renderList() {
+            const ul = document.getElementById('leaderboard-ul');
+            ul.innerHTML = '';
+            
+            if (mockLeaderboard.length === 0) {
+                ul.innerHTML = '<li class="empty-state">No scores submitted yet.<br>Complete the loop to be first!</li>';
+                return;
+            }
+
+            mockLeaderboard.sort((a, b) => a.score - b.score);
+
+            mockLeaderboard.forEach((entry, idx) => {
+                const li = document.createElement('li');
+                li.className = `leaderboard-item current-player`;
+                
+                let freqTag = entry.frequency > 1 ? `<span class="freq-badge">x${entry.frequency}</span>` : '';
+
+                li.innerHTML = `
+                    <div class="leaderboard-header">
+                        <span>#${idx+1} ${entry.name} ${freqTag}</span>
+                        <span>${entry.score.toFixed(1)}</span>
+                    </div>
+                    <div class="leaderboard-path">${entry.path}</div>
+                `;
+                ul.appendChild(li);
+            });
+        }
+
+        function addScoreToLeaderboard(score, name, rawPathArray) {
+            let normalizedArr = normalizePathSequence(rawPathArray);
+            let finalPathStr = normalizedArr.join('→');
+
+            let existingEntry = mockLeaderboard.find(e => e.path === finalPathStr);
+
+            if (existingEntry) {
+                existingEntry.frequency += 1;
+                existingEntry.name = name; 
+            } else {
+                mockLeaderboard.push({ 
+                    name: name, 
+                    score: parseFloat(score), 
+                    path: finalPathStr,
+                    frequency: 1 
+                });
+            }
+            renderList();
+            return finalPathStr;
+        }
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            playerPath = []; isLoopClosed = false; isDrawing = false; lastVisitedPointIndex = null; updateStats(); draw();
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            initPuzzle(true); 
+        });
+
+        document.getElementById('submitBtn').addEventListener('click', () => {
+            if (isLoopClosed) {
+                let pName = prompt("Enter your name for the leaderboard:", "Player 1");
+                if (pName === null || pName.trim() === "") return; 
+
+                addScoreToLeaderboard(totalDistance, pName.substring(0, 15), playerPath); 
+                document.getElementById('submitBtn').disabled = true;
+            }
+        });
+
+        document.getElementById('seed-badge').addEventListener('click', () => {
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                const badge = document.getElementById('seed-badge');
+                const originalText = badge.innerText;
+                badge.innerText = "URL Copied!";
+                setTimeout(() => { badge.innerText = originalText; }, 2000);
+            });
+        });
+
+        canvas.addEventListener('mousedown', startDrawing); canvas.addEventListener('mousemove', handleMove); window.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMove(e); }, { passive: false });
+        canvas.addEventListener('touchend', stopDrawing);
+
+        window.addEventListener('popstate', () => { initPuzzle(false); });
+
+        initPuzzle(false);
+    </script>
+</body>
+</html>
