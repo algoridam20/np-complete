@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Infinite Loop: TSP Puzzle</title>
     <style>
         :root {
@@ -20,15 +20,15 @@
             background-color: var(--bg-color);
             color: var(--text-color);
             margin: 0;
-            padding: 20px;
+            padding: 15px; /* Slightly reduced padding for mobile */
             display: flex;
             flex-direction: column;
             align-items: center;
         }
 
-        header { text-align: center; margin-bottom: 20px; }
-        h1 { margin: 0 0 5px 0; color: var(--accent-color); font-size: 2.2rem; text-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
-        p { margin: 0; color: #9ca3af; font-size: 0.95rem; }
+        header { text-align: center; margin-bottom: 15px; width: 100%; }
+        h1 { margin: 0 0 5px 0; color: var(--accent-color); font-size: 2rem; text-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+        p { margin: 0; color: #9ca3af; font-size: 0.9rem; }
 
         .seed-badge {
             display: inline-block;
@@ -41,30 +41,59 @@
             border: 1px solid #3f3f46;
             cursor: pointer;
             transition: background 0.2s;
+            font-size: 0.85rem;
         }
         .seed-badge:hover { background: #3f3f46; color: white; }
 
         .game-container {
-            display: flex; gap: 25px; max-width: 950px; width: 100%; justify-content: center; flex-wrap: wrap;
+            display: flex; 
+            gap: 20px; 
+            max-width: 1000px; 
+            width: 100%; 
+            justify-content: center; 
+            align-items: flex-start;
+            flex-wrap: wrap; /* Allows stacking on mobile */
+        }
+
+        .canvas-wrapper {
+            width: 100%;
+            max-width: 550px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
 
         canvas {
-            background-color: var(--grid-color); border: 2px solid #3f3f46; border-radius: 16px;
-            cursor: crosshair; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.7); touch-action: none;
+            background-color: var(--grid-color); 
+            border: 2px solid #3f3f46; 
+            border-radius: 12px;
+            cursor: crosshair; 
+            box-shadow: 0 15px 25px -5px rgba(0,0,0,0.6); 
+            touch-action: none; /* Prevents mobile page scroll when swiping */
+            width: 100%; /* Responsive scaling */
+            height: auto;
+            aspect-ratio: 1 / 1; /* Maintains square ratio while shrinking */
         }
 
         .sidebar {
-            width: 320px; background: #18181b; border: 1px solid #3f3f46; border-radius: 16px;
-            padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
+            width: 100%; 
+            max-width: 320px; 
+            background: #18181b; 
+            border: 1px solid #3f3f46; 
+            border-radius: 12px;
+            padding: 15px; 
+            display: flex; 
+            flex-direction: column; 
+            box-sizing: border-box;
         }
 
-        .stats-box h3 { margin-top: 0; border-bottom: 1px solid #3f3f46; padding-bottom: 8px; color: #e4e4e7; }
-        .stat-line { display: flex; justify-content: space-between; margin: 12px 0; font-size: 1.05rem;}
+        .stats-box h3 { margin-top: 0; border-bottom: 1px solid #3f3f46; padding-bottom: 8px; color: #e4e4e7; font-size: 1.1rem; }
+        .stat-line { display: flex; justify-content: space-between; margin: 10px 0; font-size: 1rem;}
         .highlight { font-weight: bold; color: var(--accent-color); }
         .success { font-weight: bold; color: var(--accent-success); }
         .danger { font-weight: bold; color: var(--point-color); }
 
-        .leaderboard { margin-top: 20px; background: rgba(0, 0, 0, 0.4); border: 1px solid #27272a; border-radius: 8px; padding: 12px; max-height: 280px; overflow-y: auto; }
+        .leaderboard { margin-top: 15px; background: rgba(0, 0, 0, 0.4); border: 1px solid #27272a; border-radius: 8px; padding: 10px; max-height: 250px; overflow-y: auto; }
         .leaderboard h4 { margin: 0 0 10px 0; font-size: 0.85rem; text-transform: uppercase; color: #a1a1aa; }
         .leaderboard-list { list-style: none; padding: 0; margin: 0; font-size: 0.9rem;}
         
@@ -81,8 +110,8 @@
 
         .empty-state { color: #71717a; font-size: 0.85rem; text-align: center; font-style: italic; margin-top: 10px; }
 
-        .btn-group { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
-        .btn { background-color: #2563eb; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s; font-size: 1rem; }
+        .btn-group { margin-top: 15px; display: flex; flex-direction: column; gap: 8px; }
+        .btn { background-color: #2563eb; color: white; border: none; padding: 14px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s; font-size: 1rem; }
         .btn:hover { background-color: #1d4ed8; }
         .btn:disabled { background-color: #3f3f46; color: #71717a; cursor: not-allowed; }
         .btn-secondary { background-color: #4f46e5; }
@@ -90,6 +119,12 @@
         .btn-clear { background-color: #27272a; color: #e4e4e7; border: 1px solid #3f3f46; }
         .btn-clear:hover { background-color: #3f3f46; }
         
+        /* Mobile Specific Media Query Adjustments */
+        @media (max-width: 768px) {
+            .sidebar { max-width: 550px; } /* Allows sidebar to expand to full width under the canvas on phones */
+            h1 { font-size: 1.75rem; }
+        }
+
         .leaderboard::-webkit-scrollbar { width: 6px; }
         .leaderboard::-webkit-scrollbar-track { background: transparent; }
         .leaderboard::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
@@ -104,7 +139,7 @@
     </header>
 
     <div class="game-container">
-        <div>
+        <div class="canvas-wrapper">
             <canvas id="gameCanvas" width="550" height="550"></canvas>
         </div>
 
@@ -143,7 +178,7 @@
         let numericSeed = 0;
 
         const POINT_RADIUS = 10; 
-        const SNAP_RADIUS = 18; 
+        const SNAP_RADIUS = 22; // Slightly increased for easier finger-tapping on mobile
 
         function generateRandomSeed() {
             return Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -288,11 +323,21 @@
             });
         }
 
+        // RESPONSIVE SCALING COORDINATE ALGORITHM
         function getCoordinates(e) {
             const rect = canvas.getBoundingClientRect();
+            // Handle both Mouse and Mobile Touch identically
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-            return { x: clientX - rect.left, y: clientY - rect.top };
+
+            // Calculates the visual scale ratio to translate screen pixels into internal 550x550 logic
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+
+            return { 
+                x: (clientX - rect.left) * scaleX, 
+                y: (clientY - rect.top) * scaleY 
+            };
         }
 
         function checkPointProximity(x, y) {
@@ -454,7 +499,11 @@
             });
         });
 
-        canvas.addEventListener('mousedown', startDrawing); canvas.addEventListener('mousemove', handleMove); window.addEventListener('mouseup', stopDrawing);
+        // Event listener hooks (with { passive: false } for standard strict mobile touch interception)
+        canvas.addEventListener('mousedown', startDrawing); 
+        canvas.addEventListener('mousemove', handleMove); 
+        window.addEventListener('mouseup', stopDrawing);
+        
         canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, { passive: false });
         canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMove(e); }, { passive: false });
         canvas.addEventListener('touchend', stopDrawing);
